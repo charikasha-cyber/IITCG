@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Phone, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 const slides = [
   {
@@ -67,7 +69,7 @@ export default function HeroSlider() {
   };
 
   return (
-    <div className="relative h-[650px] lg:h-[700px] overflow-hidden rounded-3xl shadow-2xl">
+    <div className="relative h-[600px] sm:h-[650px] lg:h-[750px] overflow-hidden w-full">
       <AnimatePresence initial={false} custom={direction}>
         <motion.div
           key={current}
@@ -84,49 +86,65 @@ export default function HeroSlider() {
             className="absolute inset-0 bg-cover bg-center"
             style={{ backgroundImage: `url(${slides[current].image})` }}
           >
-            {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-900/90 via-purple-900/80 to-transparent"></div>
+            {/* Gradient Overlay - Mobile First */}
+            <div className="absolute inset-0 bg-gradient-to-b sm:bg-gradient-to-r from-blue-900/95 via-purple-900/90 to-blue-900/70 sm:to-transparent"></div>
           </div>
 
           {/* Content */}
           <div className="relative h-full flex items-center">
-            <div className="max-w-7xl mx-auto px-6 w-full">
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.6 }}
-                className="max-w-3xl"
-              >
-                <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold text-white leading-tight mb-6">
-                  {slides[current].title}
-                </h1>
-                <p className="text-xl lg:text-2xl text-white/90 leading-relaxed">
-                  {slides[current].subtitle}
-                </p>
-              </motion.div>
+            <div className="w-full px-4 sm:px-6 lg:px-8">
+              <div className="max-w-7xl mx-auto">
+                <motion.div
+                  initial={{ opacity: 0, y: 40 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3, duration: 0.6 }}
+                  className="max-w-3xl"
+                >
+                  <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-white leading-tight mb-4 sm:mb-6">
+                    {slides[current].title}
+                  </h1>
+                  <p className="text-base sm:text-lg lg:text-xl xl:text-2xl text-white/90 leading-relaxed mb-6 sm:mb-8">
+                    {slides[current].subtitle}
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+                    <Link href="/contact">
+                      <Button size="lg" className="w-full sm:w-auto gradient-bg text-white hover:opacity-90 font-semibold text-base px-6 sm:px-8 h-12 sm:h-14 shadow-2xl">
+                        Get Started
+                        <ArrowRight className="ml-2" size={18} />
+                      </Button>
+                    </Link>
+                    <a href="tel:+919811298451">
+                      <Button size="lg" variant="outline" className="w-full sm:w-auto border-2 border-white text-white hover:bg-white hover:text-blue-900 font-semibold text-base px-6 sm:px-8 h-12 sm:h-14">
+                        <Phone className="mr-2" size={18} />
+                        Call Now
+                      </Button>
+                    </a>
+                  </div>
+                </motion.div>
+              </div>
             </div>
           </div>
         </motion.div>
       </AnimatePresence>
 
-      {/* Navigation Buttons */}
+      {/* Navigation Buttons - Hidden on mobile */}
       <button
         onClick={prev}
-        className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 backdrop-blur-md hover:bg-white/30 transition-all flex items-center justify-center group"
+        className="hidden sm:flex absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 backdrop-blur-md hover:bg-white/30 transition-all items-center justify-center group"
         aria-label="Previous slide"
       >
-        <ChevronLeft className="text-white" size={24} />
+        <ChevronLeft className="text-white" size={20} />
       </button>
       <button
         onClick={next}
-        className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 backdrop-blur-md hover:bg-white/30 transition-all flex items-center justify-center group"
+        className="hidden sm:flex absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-white/20 backdrop-blur-md hover:bg-white/30 transition-all items-center justify-center group"
         aria-label="Next slide"
       >
-        <ChevronRight className="text-white" size={24} />
+        <ChevronRight className="text-white" size={20} />
       </button>
 
       {/* Indicators */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-2">
+      <div className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 flex gap-2">
         {slides.map((_, idx) => (
           <button
             key={idx}
@@ -134,8 +152,8 @@ export default function HeroSlider() {
               setDirection(idx > current ? 1 : -1);
               setCurrent(idx);
             }}
-            className={`h-2 rounded-full transition-all ${
-              idx === current ? 'w-12 bg-white' : 'w-2 bg-white/50 hover:bg-white/70'
+            className={`h-1.5 sm:h-2 rounded-full transition-all ${
+              idx === current ? 'w-8 sm:w-12 bg-white' : 'w-1.5 sm:w-2 bg-white/50 hover:bg-white/70'
             }`}
             aria-label={`Go to slide ${idx + 1}`}
           />

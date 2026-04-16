@@ -47,77 +47,79 @@ export default function Navbar() {
         scrolled ? 'bg-white/95 backdrop-blur-lg shadow-sm border-b border-[#E5E7EB]' : 'bg-white/80 backdrop-blur-sm'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="text-2xl font-bold text-[#0A2540] tracking-tight">
-          IITCG
-        </Link>
-
-        <div className="hidden lg:flex items-center gap-8">
-          {navLinks.map((link) =>
-            link.dropdown ? (
-              <div
-                key={link.name}
-                className="relative"
-                onMouseEnter={() => setDropdownOpen(true)}
-                onMouseLeave={() => setDropdownOpen(false)}
-              >
-                <button className={`text-sm font-medium flex items-center gap-1 transition-colors ${
-                  pathname?.startsWith('/what-we-do') ? 'text-[#0066FF]' : 'text-[#6B7280] hover:text-[#0A2540]'
-                }`}>
-                  {link.name}
-                  <ChevronDown size={14} className={`transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
-                </button>
-                <AnimatePresence>
-                  {dropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute top-full left-0 mt-2 w-56 bg-white rounded-xl border border-[#E5E7EB] shadow-lg py-2"
-                    >
-                      {dropdownLinks.map((dl) => (
-                        <Link
-                          key={dl.href}
-                          href={dl.href}
-                          className="block px-4 py-2.5 text-sm text-[#6B7280] hover:text-[#0066FF] hover:bg-[#F7F9FC] transition-colors"
-                        >
-                          {dl.name}
-                        </Link>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`text-sm font-medium transition-colors ${
-                  pathname === link.href ? 'text-[#0066FF]' : 'text-[#6B7280] hover:text-[#0A2540]'
-                }`}
-              >
-                {link.name}
-              </Link>
-            )
-          )}
-        </div>
-
-        <div className="hidden lg:flex items-center gap-4">
-          <a href="tel:+919811298451" className="flex items-center gap-2 text-sm font-semibold text-[#0066FF] hover:text-[#0055DD] transition-colors">
-            <Phone size={16} />
-            +91 9811298451
-          </a>
-          <Link href="/contact">
-            <Button className="gradient-bg text-white hover:opacity-90 font-semibold px-6 h-10 shadow-lg">
-              Contact Us
-            </Button>
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <Link href="/" className="text-xl sm:text-2xl font-bold gradient-text tracking-tight">
+            IITCG
           </Link>
-        </div>
 
-        <button className="lg:hidden text-[#0A2540] p-2" onClick={() => setMobileOpen(!mobileOpen)}>
-          {mobileOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+          <div className="hidden lg:flex items-center gap-8">
+            {navLinks.map((link) =>
+              link.dropdown ? (
+                <div
+                  key={link.name}
+                  className="relative"
+                  onMouseEnter={() => setDropdownOpen(true)}
+                  onMouseLeave={() => setDropdownOpen(false)}
+                >
+                  <button className={`text-sm font-medium flex items-center gap-1 transition-colors ${
+                    pathname?.startsWith('/what-we-do') ? 'text-[#0066FF]' : 'text-[#6B7280] hover:text-[#0A2540]'
+                  }`}>
+                    {link.name}
+                    <ChevronDown size={14} className={`transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  <AnimatePresence>
+                    {dropdownOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 8 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute top-full left-0 mt-2 w-56 bg-white rounded-xl border border-[#E5E7EB] shadow-lg py-2"
+                      >
+                        {dropdownLinks.map((dl) => (
+                          <Link
+                            key={dl.href}
+                            href={dl.href}
+                            className="block px-4 py-2.5 text-sm text-[#6B7280] hover:text-[#0066FF] hover:bg-[#F7F9FC] transition-colors"
+                          >
+                            {dl.name}
+                          </Link>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`text-sm font-medium transition-colors ${
+                    pathname === link.href ? 'text-[#0066FF]' : 'text-[#6B7280] hover:text-[#0A2540]'
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              )
+            )}
+          </div>
+
+          <div className="hidden lg:flex items-center gap-3">
+            <a href="tel:+919811298451" className="flex items-center gap-2 text-xs font-semibold text-[#0066FF] hover:text-[#0055DD] transition-colors">
+              <Phone size={14} />
+              <span className="hidden xl:inline">+91 9811298451</span>
+            </a>
+            <Link href="/contact">
+              <Button className="gradient-bg text-white hover:opacity-90 font-semibold px-5 h-10 shadow-lg text-sm">
+                Contact Us
+              </Button>
+            </Link>
+          </div>
+
+          <button className="lg:hidden text-[#0A2540] p-2" onClick={() => setMobileOpen(!mobileOpen)}>
+            {mobileOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -128,7 +130,7 @@ export default function Navbar() {
             exit={{ opacity: 0, height: 0 }}
             className="lg:hidden bg-white border-b border-[#E5E7EB]"
           >
-            <div className="px-6 py-6 space-y-3">
+            <div className="px-4 sm:px-6 py-6 space-y-3 max-w-7xl mx-auto">
               <Link href="/" className="block py-2 text-[#0A2540] font-medium" onClick={() => setMobileOpen(false)}>Home</Link>
               <div>
                 <button onClick={() => setMobileDropdown(!mobileDropdown)} className="flex items-center gap-1 py-2 text-[#0A2540] font-medium w-full">
@@ -148,8 +150,12 @@ export default function Navbar() {
               <Link href="/ai-solutions" className="block py-2 text-[#0A2540] font-medium" onClick={() => setMobileOpen(false)}>AI</Link>
               <Link href="/insights" className="block py-2 text-[#0A2540] font-medium" onClick={() => setMobileOpen(false)}>Insights</Link>
               <Link href="/about" className="block py-2 text-[#0A2540] font-medium" onClick={() => setMobileOpen(false)}>About</Link>
+              <a href="tel:+919811298451" className="flex items-center gap-2 py-3 text-[#0066FF] font-semibold border-t border-[#E5E7EB] mt-2">
+                <Phone size={18} />
+                +91 9811298451
+              </a>
               <Link href="/contact" onClick={() => setMobileOpen(false)}>
-                <Button className="w-full mt-2 bg-[#0066FF] text-white font-semibold">Contact Us</Button>
+                <Button className="w-full gradient-bg text-white font-semibold h-12 shadow-lg">Contact Us</Button>
               </Link>
             </div>
           </motion.div>
