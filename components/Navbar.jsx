@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const navLinks = [
@@ -103,9 +103,13 @@ export default function Navbar() {
           )}
         </div>
 
-        <div className="hidden lg:block">
+        <div className="hidden lg:flex items-center gap-4">
+          <a href="tel:+919811298451" className="flex items-center gap-2 text-sm font-semibold text-[#0066FF] hover:text-[#0055DD] transition-colors">
+            <Phone size={16} />
+            +91 9811298451
+          </a>
           <Link href="/contact">
-            <Button className="bg-[#0066FF] text-white hover:bg-[#0055DD] font-semibold px-6 h-10">
+            <Button className="gradient-bg text-white hover:opacity-90 font-semibold px-6 h-10 shadow-lg">
               Contact Us
             </Button>
           </Link>
