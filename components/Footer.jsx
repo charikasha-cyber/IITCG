@@ -2,10 +2,10 @@ import Link from 'next/link';
 
 const footerLinks = {
   Services: [
-    { name: 'AI & GenAI', href: '/capabilities' },
-    { name: 'Digital Engineering', href: '/capabilities' },
-    { name: 'Cloud & DevOps', href: '/capabilities' },
-    { name: 'Data Analytics', href: '/capabilities' },
+    { name: 'AI & GenAI', href: '/ai' },
+    { name: 'Digital Engineering', href: '/services' },
+    { name: 'Cloud & DevOps', href: '/services' },
+    { name: 'Travel Technology', href: '/travel-technology' },
   ],
   Industries: [
     { name: 'Travel & Hospitality', href: '/industries' },
@@ -17,6 +17,7 @@ const footerLinks = {
     { name: 'About', href: '/about' },
     { name: 'Insights', href: '/insights' },
     { name: 'Contact', href: '/contact' },
+    { name: 'Careers', href: '/contact' },
   ],
 };
 
@@ -30,8 +31,7 @@ export default function Footer() {
               <span className="gradient-text">IITCG</span>
             </Link>
             <p className="mt-4 text-sm text-[#A1A1AA] leading-relaxed">
-              International IT Consulting Group. Expert technology professionals
-              delivering AI-first digital transformation.
+              International IT Consulting Group. AI-first digital transformation built on 30+ years of enterprise experience.
             </p>
           </div>
 

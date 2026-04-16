@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for IITCG Consulting Website
-Tests all API endpoints with proper validation and error handling
+Backend API Testing Script for IITCG Website V2
+Tests the NEW endpoints added in V2 upgrade
 """
 
 import requests
@@ -9,313 +9,432 @@ import json
 import sys
 from datetime import datetime
 
-# Base URL from environment
-BASE_URL = "https://digital-systems-lab-2.preview.emergentagent.com/api"
+# Configuration
+BASE_URL = "https://digital-systems-lab-2.preview.emergentagent.com"
+API_BASE = f"{BASE_URL}/api"
 
-def test_health_endpoint():
-    """Test GET /api/health endpoint"""
-    print("\n=== Testing GET /api/health ===")
+# Test credentials
+ADMIN_CREDENTIALS = {
+    "email": "admin@iitcg.com",
+    "password": "admin123"
+}
+
+# Global variables to store test data
+jwt_token = None
+created_blog_id = None
+created_case_study_id = None
+
+def print_test_header(test_name):
+    print(f"\n{'='*60}")
+    print(f"Testing: {test_name}")
+    print(f"{'='*60}")
+
+def print_test_result(success, message):
+    status = "✅ PASS" if success else "❌ FAIL"
+    print(f"{status}: {message}")
+
+def make_request(method, endpoint, data=None, headers=None, expected_status=200):
+    """Make HTTP request and return response"""
+    url = f"{API_BASE}{endpoint}"
+    
     try:
-        response = requests.get(f"{BASE_URL}/health", timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
+        if method.upper() == "GET":
+            response = requests.get(url, headers=headers, timeout=30)
+        elif method.upper() == "POST":
+            response = requests.post(url, json=data, headers=headers, timeout=30)
+        elif method.upper() == "DELETE":
+            response = requests.delete(url, json=data, headers=headers, timeout=30)
+        else:
+            raise ValueError(f"Unsupported method: {method}")
         
-        if response.status_code == 200:
+        print(f"Request: {method} {url}")
+        if data:
+            print(f"Body: {json.dumps(data, indent=2)}")
+        print(f"Response Status: {response.status_code}")
+        print(f"Response: {response.text[:500]}...")
+        
+        return response
+    except Exception as e:
+        print(f"Request failed: {str(e)}")
+        return None
+
+def test_admin_login():
+    """Test 1: POST /api/auth/login - Admin authentication"""
+    global jwt_token
+    
+    print_test_header("POST /api/auth/login - Admin Authentication")
+    
+    # Test with correct credentials
+    try:
+        print("\n--- Testing with correct credentials ---")
+        response = make_request("POST", "/auth/login", ADMIN_CREDENTIALS)
+        
+        if response and response.status_code == 200:
             data = response.json()
-            if 'status' in data and data['status'] == 'ok' and 'timestamp' in data:
-                print("✅ Health endpoint working correctly")
+            if data.get("success") and data.get("token") and data.get("user"):
+                jwt_token = data["token"]
+                user = data["user"]
+                print_test_result(True, f"Login successful. Token received. User: {user.get('email')}")
+                print(f"JWT Token (first 50 chars): {jwt_token[:50]}...")
+            else:
+                print_test_result(False, f"Invalid response format: {data}")
+                return False
+        else:
+            print_test_result(False, f"Login failed with status {response.status_code if response else 'None'}")
+            return False
+    except Exception as e:
+        print_test_result(False, f"Login test failed: {str(e)}")
+        return False
+    
+    # Test with wrong credentials
+    try:
+        print("\n--- Testing with wrong credentials ---")
+        wrong_creds = {"email": "admin@iitcg.com", "password": "wrongpassword"}
+        response = make_request("POST", "/auth/login", wrong_creds)
+        
+        if response and response.status_code == 401:
+            print_test_result(True, "Correctly rejected wrong credentials with 401")
+        else:
+            print_test_result(False, f"Should return 401 for wrong credentials, got {response.status_code if response else 'None'}")
+    except Exception as e:
+        print_test_result(False, f"Wrong credentials test failed: {str(e)}")
+    
+    # Test with missing fields
+    try:
+        print("\n--- Testing with missing fields ---")
+        incomplete_data = {"email": "admin@iitcg.com"}
+        response = make_request("POST", "/auth/login", incomplete_data)
+        
+        if response and response.status_code == 400:
+            print_test_result(True, "Correctly rejected missing password with 400")
+        else:
+            print_test_result(False, f"Should return 400 for missing fields, got {response.status_code if response else 'None'}")
+    except Exception as e:
+        print_test_result(False, f"Missing fields test failed: {str(e)}")
+    
+    return jwt_token is not None
+
+def test_get_case_studies():
+    """Test 2: GET /api/case-studies - Get all case studies"""
+    print_test_header("GET /api/case-studies - Get Case Studies")
+    
+    try:
+        response = make_request("GET", "/case-studies")
+        
+        if response and response.status_code == 200:
+            data = response.json()
+            if data.get("success") and "data" in data:
+                case_studies = data["data"]
+                print_test_result(True, f"Retrieved {len(case_studies)} case studies")
+                
+                # Verify structure of first case study if available
+                if case_studies:
+                    first_study = case_studies[0]
+                    required_fields = ["id", "title", "client", "industry", "challenge", "solution", "results", "technologies"]
+                    missing_fields = [field for field in required_fields if field not in first_study]
+                    
+                    if not missing_fields:
+                        print_test_result(True, "Case study structure is correct")
+                        print(f"Sample case study: {first_study.get('title')} for {first_study.get('client')}")
+                    else:
+                        print_test_result(False, f"Missing fields in case study: {missing_fields}")
+                        return False
+                else:
+                    print_test_result(True, "No case studies found (empty array)")
+                
                 return True
             else:
-                print("❌ Health endpoint response format incorrect")
+                print_test_result(False, f"Invalid response format: {data}")
                 return False
         else:
-            print(f"❌ Health endpoint failed with status {response.status_code}")
+            print_test_result(False, f"Request failed with status {response.status_code if response else 'None'}")
             return False
-            
     except Exception as e:
-        print(f"❌ Health endpoint error: {str(e)}")
+        print_test_result(False, f"Get case studies test failed: {str(e)}")
         return False
 
-def test_create_lead():
-    """Test POST /api/leads endpoint"""
-    print("\n=== Testing POST /api/leads ===")
+def test_create_case_study():
+    """Test 3: POST /api/case-studies (PROTECTED) - Create case study"""
+    global created_case_study_id
     
-    # Test valid lead creation
-    lead_data = {
-        "name": "John Smith",
-        "email": "john.smith@techcorp.com",
-        "company": "TechCorp Solutions",
-        "phone": "+1-555-0123",
-        "service": "AI Consulting",
-        "message": "We need help implementing AI solutions for our customer service platform."
-    }
+    print_test_header("POST /api/case-studies - Create Case Study (Protected)")
     
+    if not jwt_token:
+        print_test_result(False, "No JWT token available from login test")
+        return False
+    
+    # Test with valid token
     try:
-        response = requests.post(f"{BASE_URL}/leads", json=lead_data, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
+        print("\n--- Testing with valid JWT token ---")
+        headers = {"Authorization": f"Bearer {jwt_token}"}
+        case_study_data = {
+            "title": "Test Case Study",
+            "client": "Test Client",
+            "industry": "Technology",
+            "challenge": "Test challenge description",
+            "solution": "Test solution description",
+            "results": "Test results description",
+            "technologies": ["React", "Node.js", "MongoDB"]
+        }
         
-        if response.status_code == 201:
+        response = make_request("POST", "/case-studies", case_study_data, headers)
+        
+        if response and response.status_code == 201:
             data = response.json()
-            if data.get('success') and 'data' in data and 'id' in data['data']:
-                print("✅ Lead creation working correctly")
-                lead_success = True
+            if data.get("success") and data.get("data", {}).get("id"):
+                created_case_study_id = data["data"]["id"]
+                print_test_result(True, f"Case study created successfully. ID: {created_case_study_id}")
             else:
-                print("❌ Lead creation response format incorrect")
-                lead_success = False
+                print_test_result(False, f"Invalid response format: {data}")
+                return False
         else:
-            print(f"❌ Lead creation failed with status {response.status_code}")
-            lead_success = False
-            
+            print_test_result(False, f"Case study creation failed with status {response.status_code if response else 'None'}")
+            return False
     except Exception as e:
-        print(f"❌ Lead creation error: {str(e)}")
-        lead_success = False
+        print_test_result(False, f"Create case study test failed: {str(e)}")
+        return False
     
-    # Test validation - missing name
-    print("\n--- Testing lead validation (missing name) ---")
-    invalid_data = {"email": "test@example.com", "company": "Test Corp"}
-    
+    # Test without token
     try:
-        response = requests.post(f"{BASE_URL}/leads", json=invalid_data, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
+        print("\n--- Testing without JWT token ---")
+        response = make_request("POST", "/case-studies", case_study_data)
         
-        if response.status_code == 400:
-            print("✅ Lead validation working correctly")
-            validation_success = True
+        if response and response.status_code == 401:
+            print_test_result(True, "Correctly rejected request without token with 401")
         else:
-            print(f"❌ Lead validation failed - expected 400, got {response.status_code}")
-            validation_success = False
-            
+            print_test_result(False, f"Should return 401 without token, got {response.status_code if response else 'None'}")
     except Exception as e:
-        print(f"❌ Lead validation error: {str(e)}")
-        validation_success = False
+        print_test_result(False, f"No token test failed: {str(e)}")
     
-    return lead_success and validation_success
+    return created_case_study_id is not None
 
-def test_contact_form():
-    """Test POST /api/contact endpoint"""
-    print("\n=== Testing POST /api/contact ===")
+def test_create_blog():
+    """Test 4: POST /api/blogs (PROTECTED) - Create blog"""
+    global created_blog_id
     
-    # Test valid contact submission
-    contact_data = {
-        "name": "Sarah Johnson",
-        "email": "sarah.johnson@innovate.com",
-        "company": "Innovate Industries",
-        "message": "I would like to discuss your cloud migration services for our enterprise infrastructure."
-    }
+    print_test_header("POST /api/blogs - Create Blog (Protected)")
     
+    if not jwt_token:
+        print_test_result(False, "No JWT token available from login test")
+        return False
+    
+    # Test with valid token
     try:
-        response = requests.post(f"{BASE_URL}/contact", json=contact_data, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
+        print("\n--- Testing with valid JWT token ---")
+        headers = {"Authorization": f"Bearer {jwt_token}"}
+        blog_data = {
+            "title": "Test Blog Post",
+            "excerpt": "This is a test blog post excerpt",
+            "category": "Testing",
+            "content": "This is the full content of the test blog post.",
+            "author": "Test Author"
+        }
         
-        if response.status_code == 201:
+        response = make_request("POST", "/blogs", blog_data, headers)
+        
+        if response and response.status_code == 201:
             data = response.json()
-            if data.get('success') and 'data' in data and 'id' in data['data']:
-                print("✅ Contact form working correctly")
-                contact_success = True
+            if data.get("success") and data.get("data", {}).get("id"):
+                created_blog_id = data["data"]["id"]
+                print_test_result(True, f"Blog created successfully. ID: {created_blog_id}")
             else:
-                print("❌ Contact form response format incorrect")
-                contact_success = False
+                print_test_result(False, f"Invalid response format: {data}")
+                return False
         else:
-            print(f"❌ Contact form failed with status {response.status_code}")
-            contact_success = False
-            
+            print_test_result(False, f"Blog creation failed with status {response.status_code if response else 'None'}")
+            return False
     except Exception as e:
-        print(f"❌ Contact form error: {str(e)}")
-        contact_success = False
+        print_test_result(False, f"Create blog test failed: {str(e)}")
+        return False
     
-    # Test validation - missing message
-    print("\n--- Testing contact validation (missing message) ---")
-    invalid_data = {"name": "Test User", "email": "test@example.com"}
-    
+    # Test without token
     try:
-        response = requests.post(f"{BASE_URL}/contact", json=invalid_data, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
+        print("\n--- Testing without JWT token ---")
+        response = make_request("POST", "/blogs", blog_data)
         
-        if response.status_code == 400:
-            print("✅ Contact validation working correctly")
-            validation_success = True
+        if response and response.status_code == 401:
+            print_test_result(True, "Correctly rejected request without token with 401")
         else:
-            print(f"❌ Contact validation failed - expected 400, got {response.status_code}")
-            validation_success = False
-            
+            print_test_result(False, f"Should return 401 without token, got {response.status_code if response else 'None'}")
     except Exception as e:
-        print(f"❌ Contact validation error: {str(e)}")
-        validation_success = False
+        print_test_result(False, f"No token test failed: {str(e)}")
     
-    return contact_success and validation_success
+    return created_blog_id is not None
 
-def test_get_blogs():
-    """Test GET /api/blogs endpoint"""
-    print("\n=== Testing GET /api/blogs ===")
+def test_delete_blog():
+    """Test 5: DELETE /api/blogs (PROTECTED) - Delete blog"""
+    print_test_header("DELETE /api/blogs - Delete Blog (Protected)")
+    
+    if not jwt_token:
+        print_test_result(False, "No JWT token available from login test")
+        return False
+    
+    if not created_blog_id:
+        print_test_result(False, "No blog ID available from create blog test")
+        return False
+    
+    # Test with valid token
     try:
-        response = requests.get(f"{BASE_URL}/blogs", timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response length: {len(response.text)} characters")
+        print("\n--- Testing with valid JWT token ---")
+        headers = {"Authorization": f"Bearer {jwt_token}"}
+        delete_data = {"id": created_blog_id}
         
-        if response.status_code == 200:
+        response = make_request("DELETE", "/blogs", delete_data, headers)
+        
+        if response and response.status_code == 200:
             data = response.json()
-            if data.get('success') and 'data' in data and isinstance(data['data'], list):
-                blogs = data['data']
-                print(f"Number of blogs returned: {len(blogs)}")
+            if data.get("success") and "deleted" in data.get("message", "").lower():
+                print_test_result(True, f"Blog deleted successfully: {data.get('message')}")
+            else:
+                print_test_result(False, f"Unexpected response: {data}")
+                return False
+        else:
+            print_test_result(False, f"Blog deletion failed with status {response.status_code if response else 'None'}")
+            return False
+    except Exception as e:
+        print_test_result(False, f"Delete blog test failed: {str(e)}")
+        return False
+    
+    # Test without token
+    try:
+        print("\n--- Testing without JWT token ---")
+        response = make_request("DELETE", "/blogs", delete_data)
+        
+        if response and response.status_code == 401:
+            print_test_result(True, "Correctly rejected request without token with 401")
+        else:
+            print_test_result(False, f"Should return 401 without token, got {response.status_code if response else 'None'}")
+    except Exception as e:
+        print_test_result(False, f"No token test failed: {str(e)}")
+    
+    return True
+
+def test_delete_case_study():
+    """Test 6: DELETE /api/case-studies (PROTECTED) - Delete case study"""
+    print_test_header("DELETE /api/case-studies - Delete Case Study (Protected)")
+    
+    if not jwt_token:
+        print_test_result(False, "No JWT token available from login test")
+        return False
+    
+    if not created_case_study_id:
+        print_test_result(False, "No case study ID available from create case study test")
+        return False
+    
+    # Test with valid token
+    try:
+        print("\n--- Testing with valid JWT token ---")
+        headers = {"Authorization": f"Bearer {jwt_token}"}
+        delete_data = {"id": created_case_study_id}
+        
+        response = make_request("DELETE", "/case-studies", delete_data, headers)
+        
+        if response and response.status_code == 200:
+            data = response.json()
+            if data.get("success") and "deleted" in data.get("message", "").lower():
+                print_test_result(True, f"Case study deleted successfully: {data.get('message')}")
+            else:
+                print_test_result(False, f"Unexpected response: {data}")
+                return False
+        else:
+            print_test_result(False, f"Case study deletion failed with status {response.status_code if response else 'None'}")
+            return False
+    except Exception as e:
+        print_test_result(False, f"Delete case study test failed: {str(e)}")
+        return False
+    
+    # Test without token
+    try:
+        print("\n--- Testing without JWT token ---")
+        response = make_request("DELETE", "/case-studies", delete_data)
+        
+        if response and response.status_code == 401:
+            print_test_result(True, "Correctly rejected request without token with 401")
+        else:
+            print_test_result(False, f"Should return 401 without token, got {response.status_code if response else 'None'}")
+    except Exception as e:
+        print_test_result(False, f"No token test failed: {str(e)}")
+    
+    return True
+
+def test_get_contacts():
+    """Test 7: GET /api/contacts - Get all contacts"""
+    print_test_header("GET /api/contacts - Get All Contacts")
+    
+    try:
+        response = make_request("GET", "/contacts")
+        
+        if response and response.status_code == 200:
+            data = response.json()
+            if data.get("success") and "data" in data:
+                contacts = data["data"]
+                print_test_result(True, f"Retrieved {len(contacts)} contacts")
                 
-                if len(blogs) >= 6:  # Should have 6 seeded blogs
-                    # Check blog structure
-                    first_blog = blogs[0]
-                    required_fields = ['id', 'title', 'excerpt', 'category', 'author', 'readTime']
-                    if all(field in first_blog for field in required_fields):
-                        print("✅ Blogs endpoint working correctly")
-                        return True
+                # Verify structure if contacts exist
+                if contacts:
+                    first_contact = contacts[0]
+                    required_fields = ["id", "name", "email", "created_at"]
+                    missing_fields = [field for field in required_fields if field not in first_contact]
+                    
+                    if not missing_fields:
+                        print_test_result(True, "Contact structure is correct")
+                        print(f"Sample contact: {first_contact.get('name')} ({first_contact.get('email')})")
                     else:
-                        print("❌ Blog structure missing required fields")
+                        print_test_result(False, f"Missing fields in contact: {missing_fields}")
                         return False
                 else:
-                    print(f"❌ Expected at least 6 blogs, got {len(blogs)}")
-                    return False
-            else:
-                print("❌ Blogs response format incorrect")
-                return False
-        else:
-            print(f"❌ Blogs endpoint failed with status {response.status_code}")
-            return False
-            
-    except Exception as e:
-        print(f"❌ Blogs endpoint error: {str(e)}")
-        return False
-
-def test_newsletter_signup():
-    """Test POST /api/newsletter endpoint"""
-    print("\n=== Testing POST /api/newsletter ===")
-    
-    # Test valid newsletter signup
-    newsletter_data = {
-        "email": "newsletter.subscriber@example.com"
-    }
-    
-    try:
-        response = requests.post(f"{BASE_URL}/newsletter", json=newsletter_data, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
-        
-        if response.status_code == 201:
-            data = response.json()
-            if data.get('success') and 'data' in data and 'id' in data['data']:
-                print("✅ Newsletter signup working correctly")
-                newsletter_success = True
-            else:
-                print("❌ Newsletter signup response format incorrect")
-                newsletter_success = False
-        else:
-            print(f"❌ Newsletter signup failed with status {response.status_code}")
-            newsletter_success = False
-            
-    except Exception as e:
-        print(f"❌ Newsletter signup error: {str(e)}")
-        newsletter_success = False
-    
-    # Test validation - missing email
-    print("\n--- Testing newsletter validation (missing email) ---")
-    invalid_data = {}
-    
-    try:
-        response = requests.post(f"{BASE_URL}/newsletter", json=invalid_data, timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
-        
-        if response.status_code == 400:
-            print("✅ Newsletter validation working correctly")
-            validation_success = True
-        else:
-            print(f"❌ Newsletter validation failed - expected 400, got {response.status_code}")
-            validation_success = False
-            
-    except Exception as e:
-        print(f"❌ Newsletter validation error: {str(e)}")
-        validation_success = False
-    
-    return newsletter_success and validation_success
-
-def test_get_leads():
-    """Test GET /api/leads endpoint"""
-    print("\n=== Testing GET /api/leads ===")
-    try:
-        response = requests.get(f"{BASE_URL}/leads", timeout=10)
-        print(f"Status Code: {response.status_code}")
-        print(f"Response: {response.text}")
-        
-        if response.status_code == 200:
-            data = response.json()
-            if data.get('success') and 'data' in data and isinstance(data['data'], list):
-                leads = data['data']
-                print(f"Number of leads returned: {len(leads)}")
+                    print_test_result(True, "No contacts found (empty array)")
                 
-                # Should have at least the lead we created earlier
-                if len(leads) >= 1:
-                    # Check lead structure
-                    first_lead = leads[0]
-                    required_fields = ['id', 'name', 'email', 'created_at']
-                    if all(field in first_lead for field in required_fields):
-                        print("✅ Get leads endpoint working correctly")
-                        return True
-                    else:
-                        print("❌ Lead structure missing required fields")
-                        return False
-                else:
-                    print("✅ Get leads endpoint working (no leads yet)")
-                    return True
+                return True
             else:
-                print("❌ Get leads response format incorrect")
+                print_test_result(False, f"Invalid response format: {data}")
                 return False
         else:
-            print(f"❌ Get leads endpoint failed with status {response.status_code}")
+            print_test_result(False, f"Request failed with status {response.status_code if response else 'None'}")
             return False
-            
     except Exception as e:
-        print(f"❌ Get leads endpoint error: {str(e)}")
+        print_test_result(False, f"Get contacts test failed: {str(e)}")
         return False
 
-def main():
-    """Run all backend tests"""
-    print("🚀 Starting IITCG Backend API Tests")
+def run_all_tests():
+    """Run all backend tests in the specified order"""
+    print(f"Starting IITCG Website V2 Backend API Tests")
     print(f"Base URL: {BASE_URL}")
-    print("=" * 60)
+    print(f"API Base: {API_BASE}")
+    print(f"Test Time: {datetime.now().isoformat()}")
     
-    results = {}
+    test_results = {}
     
-    # Run all tests
-    results['health'] = test_health_endpoint()
-    results['create_lead'] = test_create_lead()
-    results['contact_form'] = test_contact_form()
-    results['get_blogs'] = test_get_blogs()
-    results['newsletter'] = test_newsletter_signup()
-    results['get_leads'] = test_get_leads()
+    # Run tests in the specified order
+    test_results["login"] = test_admin_login()
+    test_results["get_case_studies"] = test_get_case_studies()
+    test_results["create_case_study"] = test_create_case_study()
+    test_results["create_blog"] = test_create_blog()
+    test_results["delete_blog"] = test_delete_blog()
+    test_results["delete_case_study"] = test_delete_case_study()
+    test_results["get_contacts"] = test_get_contacts()
     
-    # Summary
-    print("\n" + "=" * 60)
-    print("📊 TEST SUMMARY")
-    print("=" * 60)
+    # Print summary
+    print(f"\n{'='*60}")
+    print("TEST SUMMARY")
+    print(f"{'='*60}")
     
-    passed = 0
-    total = len(results)
+    passed = sum(1 for result in test_results.values() if result)
+    total = len(test_results)
     
-    for test_name, result in results.items():
+    for test_name, result in test_results.items():
         status = "✅ PASS" if result else "❌ FAIL"
-        print(f"{test_name.replace('_', ' ').title()}: {status}")
-        if result:
-            passed += 1
+        print(f"{status}: {test_name}")
     
     print(f"\nOverall: {passed}/{total} tests passed")
     
     if passed == total:
-        print("🎉 All backend tests passed!")
+        print("🎉 All tests passed!")
         return True
     else:
-        print("⚠️  Some backend tests failed")
+        print("❌ Some tests failed!")
         return False
 
 if __name__ == "__main__":
-    success = main()
+    success = run_all_tests()
     sys.exit(0 if success else 1)

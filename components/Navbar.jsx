@@ -9,10 +9,10 @@ import { Button } from '@/components/ui/button';
 
 const navLinks = [
   { name: 'Home', href: '/' },
-  { name: 'Capabilities', href: '/capabilities' },
+  { name: 'Services', href: '/services' },
   { name: 'Industries', href: '/industries' },
+  { name: 'Travel Tech', href: '/travel-technology' },
   { name: 'AI', href: '/ai' },
-  { name: 'Insights', href: '/insights' },
   { name: 'About', href: '/about' },
 ];
 
@@ -26,6 +26,8 @@ export default function Navbar() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  if (pathname?.startsWith('/admin')) return null;
 
   return (
     <motion.nav

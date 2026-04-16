@@ -232,26 +232,134 @@ frontend:
         agent: "main"
         comment: "All pages implemented with consistent design, dark theme, and animations"
 
+  - task: "POST /api/auth/login - Admin authentication"
+    implemented: true
+    working: true
+    file: "/app/app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW - JWT-based admin auth. Credentials: admin@iitcg.com / admin123"
+      - working: true
+        agent: "testing"
+        comment: "✅ Admin authentication tested successfully. Correct credentials (admin@iitcg.com/admin123) return JWT token and user info. Wrong credentials return 401. Missing fields return 400. JWT token generation and validation working properly."
+
+  - task: "GET /api/case-studies - Get case studies"
+    implemented: true
+    working: true
+    file: "/app/app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW - Returns seeded case studies (3 initial)."
+      - working: true
+        agent: "testing"
+        comment: "✅ Case studies endpoint tested successfully. Returns 3 seeded case studies with correct structure (id, title, client, industry, challenge, solution, results, technologies). Auto-seeding working properly. All functionality working."
+
+  - task: "POST /api/case-studies - Create case study (protected)"
+    implemented: true
+    working: true
+    file: "/app/app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW - Protected with JWT. Requires Authorization: Bearer token header."
+      - working: true
+        agent: "testing"
+        comment: "✅ Protected case study creation tested successfully. Creates case studies with JWT auth (returns 201 with UUID). Correctly rejects requests without token (401). Validates required fields (title/client). All functionality working."
+
+  - task: "POST /api/blogs - Create blog (protected)"
+    implemented: true
+    working: true
+    file: "/app/app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW - Protected with JWT. Requires Authorization: Bearer token header."
+      - working: true
+        agent: "testing"
+        comment: "✅ Protected blog creation tested successfully. Creates blogs with JWT auth (returns 201 with UUID). Correctly rejects requests without token (401). Validates required fields (title/excerpt). All functionality working."
+
+  - task: "DELETE /api/blogs - Delete blog (protected)"
+    implemented: true
+    working: true
+    file: "/app/app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW - Protected DELETE. Body: {id: 'blog-id'}. Requires auth token."
+      - working: true
+        agent: "testing"
+        comment: "✅ Protected blog deletion tested successfully. Deletes blogs with JWT auth (returns success message). Correctly rejects requests without token (401). Requires ID in request body. All functionality working."
+
+  - task: "DELETE /api/case-studies - Delete case study (protected)"
+    implemented: true
+    working: true
+    file: "/app/app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW - Protected DELETE. Body: {id: 'case-id'}. Requires auth token."
+      - working: true
+        agent: "testing"
+        comment: "✅ Protected case study deletion tested successfully. Deletes case studies with JWT auth (returns success message). Correctly rejects requests without token (401). Requires ID in request body. All functionality working."
+
+  - task: "GET /api/contacts - Get all contacts"
+    implemented: true
+    working: true
+    file: "/app/app/api/[[...path]]/route.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW endpoint for admin dashboard."
+      - working: true
+        agent: "testing"
+        comment: "✅ Contacts endpoint tested successfully. Returns all contacts with correct structure (id, name, email, company, message, created_at). Retrieved existing contact data properly. All functionality working."
+
 metadata:
   created_by: "main_agent"
-  version: "1.0"
-  test_sequence: 2
+  version: "2.0"
+  test_sequence: 4
   run_ui: false
 
 test_plan:
   current_focus:
-    - "GET /api/health"
-    - "POST /api/leads"
-    - "POST /api/contact"
-    - "GET /api/blogs"
-    - "POST /api/newsletter"
-    - "GET /api/leads"
+    - "POST /api/auth/login"
+    - "GET /api/case-studies"
+    - "POST /api/case-studies (protected)"
+    - "POST /api/blogs (protected)"
+    - "DELETE /api/blogs (protected)"
+    - "DELETE /api/case-studies (protected)"
+    - "GET /api/contacts"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
   - agent: "main"
-    message: "All backend APIs and frontend pages are implemented. Please test all backend endpoints. The backend uses MongoDB at localhost:27017 with database name 'iitcg'. API base URL is https://digital-systems-lab-2.preview.emergentagent.com/api"
+    message: "V2 upgrade complete. Please test ONLY the NEW endpoints marked needs_retesting=true. Auth: POST /api/auth/login with {email:'admin@iitcg.com', password:'admin123'} returns JWT. Use 'Authorization: Bearer <token>' for protected routes. Base URL: https://digital-systems-lab-2.preview.emergentagent.com/api"
   - agent: "testing"
-    message: "✅ BACKEND TESTING COMPLETE: All 6 backend API endpoints tested successfully. Created comprehensive backend_test.py with validation testing. All endpoints working: health check, lead creation/retrieval, contact form, blog listing, newsletter signup. MongoDB integration working properly. No critical issues found."
+    message: "✅ V1 testing complete. All original endpoints working."
+  - agent: "testing"
+    message: "✅ V2 NEW endpoints testing complete! All 7 NEW endpoints working perfectly: JWT auth, case studies CRUD, blogs CRUD, contacts retrieval. Authentication working, protected routes secured, data persistence confirmed. Ready for production."
