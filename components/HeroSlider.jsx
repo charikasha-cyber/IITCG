@@ -113,8 +113,8 @@ export default function HeroSlider() {
                         <ArrowRight className="ml-2" size={18} />
                       </Button>
                     </Link>
-                    <a href="tel:+919811298451">
-                      <Button size="lg" variant="outline" className="w-full sm:w-auto border-2 border-white text-white hover:bg-white hover:text-blue-900 font-semibold text-base px-6 sm:px-8 h-12 sm:h-14">
+                    <a href="tel:+919811298451" className="w-full sm:w-auto">
+                      <Button size="lg" className="w-full sm:w-auto bg-white/20 backdrop-blur-md border-2 border-white text-white hover:bg-white hover:text-blue-900 font-semibold text-base px-6 sm:px-8 h-12 sm:h-14 shadow-2xl transition-all">
                         <Phone className="mr-2" size={18} />
                         Call Now
                       </Button>
